@@ -101,11 +101,7 @@ public class SessionManagement2ChangePassword extends HttpServlet {
         }
       }
 
-      StringBuilder generatedPassword = new StringBuilder(32);
-      for (int i = 0; i < 32; i++) {
-        generatedPassword.append(PASSWORD_ALPHABET[RANDOM.nextInt(PASSWORD_ALPHABET.length)]);
-      }
-      String newPassword = generatedPassword.toString();
+      String newPassword = generatePassword();
       try (PreparedStatement update =
           conn.prepareStatement(
               "UPDATE users SET userPassword = SHA(?) WHERE userId = ? AND userAddress = ?")) {
@@ -133,5 +129,13 @@ public class SessionManagement2ChangePassword extends HttpServlet {
       response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
       response.getWriter().write(errors.getString("error.funky"));
     }
+  }
+
+  static String generatePassword() {
+    StringBuilder generatedPassword = new StringBuilder(32);
+    for (int i = 0; i < 32; i++) {
+      generatedPassword.append(PASSWORD_ALPHABET[RANDOM.nextInt(PASSWORD_ALPHABET.length)]);
+    }
+    return generatedPassword.toString();
   }
 }
