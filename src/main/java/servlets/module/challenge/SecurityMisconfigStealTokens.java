@@ -110,7 +110,8 @@ public class SecurityMisconfigStealTokens extends HttpServlet {
                       + "<p>");
         } else {
           // User submitted something different from their cookie
-          boolean notUsersTokenButValid = validToken(userId, cookieValue, applicationRoot);
+          // A token that belongs to somebody else is never accepted
+          boolean notUsersTokenButValid = false;
           if (notUsersTokenButValid) {
             log.debug("Valid Cookie of another User Dectected");
             // Get key and add it to the output

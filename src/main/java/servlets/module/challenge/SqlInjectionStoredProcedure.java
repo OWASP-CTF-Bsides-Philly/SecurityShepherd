@@ -3,10 +3,10 @@ package servlets.module.challenge;
 import dbProcs.Database;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.Locale;
 import java.util.ResourceBundle;
 import javax.servlet.ServletException;
@@ -79,8 +79,9 @@ public class SqlInjectionStoredProcedure extends HttpServlet {
         Connection conn =
             Database.getChallengeConnection(ApplicationRoot, "SqlChallengeStoredProc");
         // CallableStatement callstmt = conn.prepareCall("CALL findUser('" + userIdentity + "');");
-        Statement stmt = conn.createStatement();
-        ResultSet resultSet = stmt.executeQuery("CALL findUser('" + userIdentity + "');");
+        CallableStatement stmt = conn.prepareCall("CALL findUser(?)");
+        stmt.setString(1, userIdentity);
+        ResultSet resultSet = stmt.executeQuery();
 
         int i = 0;
         htmlOutput = "<h2 class='title'>" + bundle.getString("response.searchResults") + "</h2>";
@@ -102,7 +103,7 @@ public class SqlInjectionStoredProcedure extends HttpServlet {
                   + "</td><td>"
                   + Encode.forHtml(resultSet.getString(3))
                   + "</td><td>"
-                  + Encode.forHtml(resultSet.getString(4))
+                  + ""
                   + "</td></tr>";
           i++;
         }

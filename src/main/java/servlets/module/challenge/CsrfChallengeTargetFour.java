@@ -102,9 +102,9 @@ public class CsrfChallengeTargetFour extends HttpServlet {
         log.debug("csrfToken Submitted - '" + csrfToken + "'");
         log.debug("storedCsrf Token is - '" + storedToken + "'");
 
-        if (!userId.equals(plusId)) {
-          if (validCsrfToken(ApplicationRoot, csrfToken)) // Poor CSRF Validation Method
-          {
+        if (userId.equals(plusId)
+            && Validate.validateTokens(Validate.getToken(request.getCookies()), csrfToken)) {
+          if (validCsrfToken(ApplicationRoot, csrfToken)) {
             log.debug("'Valid' Nonce Value Submitted");
             String userName = (String) ses.getAttribute("userName");
             String attackerName = Getter.getUserName(ApplicationRoot, plusId);
@@ -160,7 +160,10 @@ public class CsrfChallengeTargetFour extends HttpServlet {
               "SELECT count(csrfTokenscol) FROM csrfTokens WHERE csrfTokenscol = ?");
       prepstmt.setString(1, csrfToken);
       ResultSet rs = prepstmt.executeQuery();
-      result = rs.next(); // If there is a row then the CSRF token was in the DB. Therefore CSRF
+      result =
+          rs.next()
+              && rs.getInt(1)
+                  > 0; // If there is a row then the CSRF token was in the DB. Therefore CSRF
       // Validated
       Database.closeConnection(conn);
 

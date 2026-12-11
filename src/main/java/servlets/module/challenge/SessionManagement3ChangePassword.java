@@ -124,9 +124,11 @@ public class SessionManagement3ChangePassword extends HttpServlet {
           PreparedStatement callstmt;
 
           callstmt =
-              conn.prepareStatement("UPDATE users SET userPassword = SHA(?) WHERE userName = ?");
+              conn.prepareStatement(
+                  "UPDATE users SET userPassword = SHA(?) WHERE userName = ? AND userPassword = SHA(?)");
           callstmt.setString(1, subNewPass);
           callstmt.setString(2, subName);
+          callstmt.setString(3, request.getParameter("currentPassword"));
           log.debug("Executing changePassword");
           callstmt.execute();
 

@@ -2,13 +2,21 @@ package servlets.module.challenge;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.ResourceBundle;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
+import org.apache.commons.codec.binary.Base64;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.owasp.encoder.Encode;
@@ -73,7 +81,7 @@ public class BrokenCrypto3 extends HttpServlet {
 
         log.debug("Decrypting user input");
         // Using level key as encryption key
-        String decryptedUserData = decrypt(userData, levelResult);
+        String decryptedUserData = decrypt(userData);
         log.debug("Decrypted to: " + decryptedUserData);
 
         htmlOutput =
@@ -94,41 +102,26 @@ public class BrokenCrypto3 extends HttpServlet {
     }
   }
 
-  /**
-   * Decrypts the supplied string value using the submitted key
-   *
-   * @param hash The cipher text to be decrypted
-   * @param key The encryption key
-   * @return The plain text revealed from the decryption
-   * @throws Exception Throws illegal state Exception
-   */
-  public static String decrypt(String hash, String key) throws Exception {
+  private static final SecretKey KEY = newKey();
+
+  private static SecretKey newKey() {
     try {
-      return new String(
-          xor(org.apache.commons.codec.binary.Base64.decodeBase64(hash.getBytes()), key), "UTF-8");
-    } catch (java.io.UnsupportedEncodingException ex) {
-      throw new IllegalStateException(ex);
+      KeyGenerator generator = KeyGenerator.getInstance("AES");
+      generator.init(256);
+      return generator.generateKey();
+    } catch (GeneralSecurityException e) {
+      throw new IllegalStateException(e);
     }
   }
 
   /**
-   * XOR Function
-   *
-   * @param input Byte array to be XOR'd
-   * @param key Encryption Key
-   * @return
+   * Decrypts data that this application encrypted with AES-GCM: a 12 byte nonce, then the
+   * ciphertext and its authentication tag.
    */
-  private static byte[] xor(final byte[] input, String theKey) {
-    final byte[] output = new byte[input.length];
-    final byte[] secret = theKey.getBytes();
-    int spos = 0;
-    for (int pos = 0; pos < input.length; pos += 1) {
-      output[pos] = (byte) (input[pos] ^ secret[spos]);
-      spos += 1;
-      if (spos >= secret.length) {
-        spos = 0;
-      }
-    }
-    return output;
+  private static String decrypt(String data) throws GeneralSecurityException {
+    byte[] input = Base64.decodeBase64(data);
+    Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+    cipher.init(Cipher.DECRYPT_MODE, KEY, new GCMParameterSpec(128, Arrays.copyOf(input, 12)));
+    return new String(cipher.doFinal(input, 12, input.length - 12), StandardCharsets.UTF_8);
   }
 }

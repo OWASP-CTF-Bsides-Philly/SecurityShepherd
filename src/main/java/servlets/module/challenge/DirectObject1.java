@@ -46,6 +46,10 @@ public class DirectObject1 extends HttpServlet {
   public static String levelHash =
       "o9a450a64cc2a196f55878e2bd9a27a72daea0f17017253f87e7ebd98c71c98c";
 
+  // Every other profile is private
+  private static final java.util.Set<String> PUBLIC_PROFILES =
+      java.util.Set.of("1", "3", "5", "7", "9");
+
   /**
    * The user must abuse this functionality to reveal a hidden user. The result key is hidden in
    * this users profile.
@@ -85,7 +89,7 @@ public class DirectObject1 extends HttpServlet {
             conn.prepareStatement("SELECT userName, privateMessage FROM users WHERE userId = ?");
         prepstmt.setString(1, userId);
         ResultSet resultSet = prepstmt.executeQuery();
-        if (resultSet.next()) {
+        if (PUBLIC_PROFILES.contains(userId) && resultSet.next()) {
           log.debug("Found user: " + resultSet.getString(1));
           String userName = resultSet.getString(1);
           String privateMessage = resultSet.getString(2);
