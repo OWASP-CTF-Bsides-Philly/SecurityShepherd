@@ -6,7 +6,6 @@ import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.util.Base64;
 import java.util.Locale;
 import java.util.ResourceBundle;
 import javax.servlet.ServletException;
@@ -43,6 +42,8 @@ public class SessionManagement2ChangePassword extends HttpServlet {
   private static final long serialVersionUID = 1L;
   private static final Logger log = LogManager.getLogger(SessionManagement2ChangePassword.class);
   private static final SecureRandom RANDOM = new SecureRandom();
+  private static final char[] PASSWORD_ALPHABET =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789".toCharArray();
 
   @Override
   public void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -63,8 +64,9 @@ public class SessionManagement2ChangePassword extends HttpServlet {
     response.setHeader("Cache-Control", "no-store");
     String requestReceived = "<p>" + bundle.getString("response.resetRequestReceived") + "</p>";
 
-    // Do not disclose whether a subaccount exists or change it for ordinary players.
-    if (!ChallengeAdminAccess.isVerified(session)) {
+    // Only platform administrators may reset a subaccount; ordinary players receive no account
+    // existence signal or changed credential. The CSRF check below protects this admin operation.
+    if (!"admin".equals(session.getAttribute("userRole"))) {
       response.getWriter().write(requestReceived);
       return;
     }
@@ -99,9 +101,11 @@ public class SessionManagement2ChangePassword extends HttpServlet {
         }
       }
 
-      byte[] random = new byte[24];
-      RANDOM.nextBytes(random);
-      String newPassword = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+      StringBuilder generatedPassword = new StringBuilder(32);
+      for (int i = 0; i < 32; i++) {
+        generatedPassword.append(PASSWORD_ALPHABET[RANDOM.nextInt(PASSWORD_ALPHABET.length)]);
+      }
+      String newPassword = generatedPassword.toString();
       try (PreparedStatement update =
           conn.prepareStatement(
               "UPDATE users SET userPassword = SHA(?) WHERE userId = ? AND userAddress = ?")) {
@@ -121,9 +125,9 @@ public class SessionManagement2ChangePassword extends HttpServlet {
           .write(
               "<p>"
                   + bundle.getString("response.changedTo")
-                  + " <code>"
+                  + " "
                   + Encode.forHtml(newPassword)
-                  + "</code></p>");
+                  + "</p>");
     } catch (Exception e) {
       log.error("Session Management Two password reset failed", e);
       response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
