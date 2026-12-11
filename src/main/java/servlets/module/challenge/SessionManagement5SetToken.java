@@ -3,16 +3,22 @@ package servlets.module.challenge;
 import dbProcs.Database;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.ResourceBundle;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
+import org.apache.commons.codec.binary.Base64;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.owasp.encoder.Encode;
@@ -110,6 +116,7 @@ public class SessionManagement5SetToken extends HttpServlet {
         // Is the username valid?
         if (resultSet.next()) {
           log.debug("User found");
+          issueToken(userName);
           htmlOutput =
               bundle.getString("setToken.sentTo.1")
                   + " '"
@@ -130,5 +137,30 @@ public class SessionManagement5SetToken extends HttpServlet {
     } else {
       log.error(levelName + " servlet accessed with no session");
     }
+  }
+
+  private static final long TOKEN_LIFE_MILLIS = 10 * 60 * 1000;
+
+  // The current reset token for each user name, and when it was issued
+  private static final Map<String, String> TOKENS = new ConcurrentHashMap<>();
+  private static final Map<String, Long> ISSUED = new ConcurrentHashMap<>();
+
+  /** Creates the token that is mailed to the account holder. It is never shown in a response. */
+  private static void issueToken(String userName) {
+    byte[] token = new byte[32];
+    new SecureRandom().nextBytes(token);
+    TOKENS.put(userName, Base64.encodeBase64URLSafeString(token));
+    ISSUED.put(userName, System.currentTimeMillis());
+  }
+
+  /** Accepts a token once, for the user it was issued to, for ten minutes. */
+  static boolean redeemToken(String userName, String token) {
+    String expected = TOKENS.remove(userName);
+    Long issued = ISSUED.remove(userName);
+    return expected != null
+        && issued != null
+        && System.currentTimeMillis() - issued < TOKEN_LIFE_MILLIS
+        && MessageDigest.isEqual(
+            expected.getBytes(StandardCharsets.UTF_8), token.getBytes(StandardCharsets.UTF_8));
   }
 }

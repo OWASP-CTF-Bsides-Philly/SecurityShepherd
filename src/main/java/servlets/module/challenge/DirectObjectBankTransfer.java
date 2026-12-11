@@ -83,7 +83,11 @@ public class DirectObjectBankTransfer extends HttpServlet {
 
         // Data Validation
         // Positive Transfer Amount?
-        if (tranferAmount > 0) {
+        if (senderAccountNumber == null
+            || !senderAccountNumber.equals(ses.getAttribute("directObjectBankAccount"))) {
+          // Money only leaves the account that is signed in
+          errorMessage = bundle.getString("transfer.error.notEnoughCash");
+        } else if (tranferAmount > 0) {
           // Sender Account Has necessary funds?
           long senderFunds =
               DirectObjectBankLogin.getAccountBalance(senderAccountNumber, applicationRoot);

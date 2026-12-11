@@ -117,7 +117,8 @@ public class SessionManagement7SecretQuestion extends HttpServlet {
               callstmt.setString(2, subAns);
               log.debug("Running secret Answer Check");
               ResultSet rs = callstmt.executeQuery();
-              if (rs.next()) {
+              // Answers can be found or guessed, so they never sign anyone in on their own
+              if (rs.next() && Boolean.TRUE.equals(ses.getAttribute(levelName + " verified"))) {
                 log.debug("Correct Answer Submitted");
                 // Get key and add it to the output
                 String userKey =

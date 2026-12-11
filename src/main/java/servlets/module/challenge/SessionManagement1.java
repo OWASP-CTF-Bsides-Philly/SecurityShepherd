@@ -93,7 +93,7 @@ public class SessionManagement1 extends HttpServlet {
           String decodedCookie = new String(decodedCookieBytes, "UTF-8");
           log.debug("Decoded Cookie: " + decodedCookie);
 
-          if (decodedCookie.equals("userRole=administrator")) {
+          if (hasRole(ses, "administrator")) {
             log.debug("Challenge Complete");
             // Get key and add it to the output
             String userKey =
@@ -151,5 +151,10 @@ public class SessionManagement1 extends HttpServlet {
       out.write(errors.getString("error.funky"));
       log.fatal(levelName + " - " + e.toString());
     }
+  }
+
+  /** Roles in this level are granted by the server, in the session. The client cannot claim one. */
+  private static boolean hasRole(HttpSession ses, String role) {
+    return role.equals(ses.getAttribute(levelName + " role"));
   }
 }

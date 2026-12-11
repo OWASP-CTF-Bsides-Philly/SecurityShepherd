@@ -92,7 +92,7 @@ public class SessionManagement8 extends HttpServlet {
         if (theCookie != null) {
           log.debug("Cookie value: " + theCookie.getValue());
 
-          if (theCookie.getValue().equals("nmHqLjQknlHs")) {
+          if (hasRole(ses, "superuser")) {
             log.debug("Super User Cookie detected");
             // Get key and add it to the output
             String userKey =
@@ -165,5 +165,10 @@ public class SessionManagement8 extends HttpServlet {
       out.write(errors.getString("error.funky"));
       log.fatal(levelName + " - " + e.toString());
     }
+  }
+
+  /** Roles in this level are granted by the server, in the session. The client cannot claim one. */
+  private static boolean hasRole(HttpSession ses, String role) {
+    return role.equals(ses.getAttribute(levelName + " role"));
   }
 }

@@ -97,7 +97,7 @@ public class SessionManagement4 extends HttpServlet {
           if (decodedCookie.equals("0000000000000001")) // Guest Session
           {
             log.debug("Guest Session Detected");
-          } else if (decodedCookie.equals("0000000000000009")) // Admin Session
+          } else if (hasRole(ses, "administrator")) // Admin Session
           {
             log.debug("Admin Session Detected: Challenge Complete");
             // Get key and add it to the output
@@ -161,5 +161,10 @@ public class SessionManagement4 extends HttpServlet {
       out.write(errors.getString("error.funky"));
       log.fatal(levelName + " - " + e.toString());
     }
+  }
+
+  /** Roles in this level are granted by the server, in the session. The client cannot claim one. */
+  private static boolean hasRole(HttpSession ses, String role) {
+    return role.equals(ses.getAttribute(levelName + " role"));
   }
 }

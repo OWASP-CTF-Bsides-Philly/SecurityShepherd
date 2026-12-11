@@ -101,7 +101,7 @@ public class BrokenCrypto4 extends HttpServlet {
         prepstmt.setString(1, couponCode);
         ResultSet coupons = prepstmt.executeQuery();
         try {
-          if (coupons.next()) {
+          if (coupons.next() && coupons.getInt(2) < 100) { // No coupon makes an order free
             if (coupons.getInt(1) == 1) // Pineapple
             {
               log.debug("Found coupon for %" + coupons.getInt(2) + " off Pineapple");

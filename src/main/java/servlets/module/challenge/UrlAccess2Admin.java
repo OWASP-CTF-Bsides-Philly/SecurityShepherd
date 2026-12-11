@@ -70,7 +70,7 @@ public class UrlAccess2Admin extends HttpServlet {
 
       try {
         String userData = request.getParameter("adminData");
-        boolean tamperedRequest = !userData.equalsIgnoreCase("youAreAnAdminOfAwesomenessWoopWoop");
+        boolean tamperedRequest = !hasRole(ses, "administrator");
         if (!tamperedRequest) {
           log.debug("No request tampering detected");
         } else {
@@ -113,5 +113,10 @@ public class UrlAccess2Admin extends HttpServlet {
     } else {
       log.error(levelName + " servlet accessed with no session");
     }
+  }
+
+  /** Roles in this level are granted by the server, in the session. The client cannot claim one. */
+  private static boolean hasRole(HttpSession ses, String role) {
+    return role.equals(ses.getAttribute(levelName + " role"));
   }
 }
